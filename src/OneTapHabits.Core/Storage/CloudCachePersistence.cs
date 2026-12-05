@@ -209,6 +209,8 @@ public static class CloudCachePersistence
 			}
 
 			if (habit.Name != other.Name ||
+			    habit.Emoji != other.Emoji ||
+			    habit.Description != other.Description ||
 			    habit.SortOrder != other.SortOrder ||
 			    habit.IsActive != other.IsActive ||
 			    habit.ShowInWidget != other.ShowInWidget)

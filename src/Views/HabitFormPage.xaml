@@ -14,6 +14,57 @@
                 <Entry Text="{Binding Name}" Placeholder="{Binding HabitNamePlaceholder}" BackgroundColor="Transparent" />
             </Border>
 
+            <Label Text="{Binding HabitEmojiLabel}" FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
+            <FlexLayout BindableLayout.ItemsSource="{Binding EmojiOptions}"
+                        Wrap="Wrap"
+                        Direction="Row"
+                        JustifyContent="Start"
+                        AlignItems="Center">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EmojiOptionItem">
+                        <Border WidthRequest="44"
+                                HeightRequest="44"
+                                Margin="4"
+                                StrokeShape="RoundRectangle 10"
+                                StrokeThickness="2"
+                                Stroke="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource OutlineDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource AccentComplete}, Dark={StaticResource AccentCompleteDark}}" />
+                                    <Setter Property="StrokeThickness" Value="3" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HabitFormViewModel}}, Path=SelectEmojiCommand}"
+                                                      CommandParameter="{Binding .}" />
+                            </Border.GestureRecognizers>
+                            <Label Text="{Binding Emoji}"
+                                   FontSize="22"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center" />
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </FlexLayout>
+            <Button Text="{Binding HabitEmojiClearLabel}"
+                    Command="{Binding ClearEmojiCommand}"
+                    IsVisible="{Binding HasPreviewEmoji}"
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}"
+                    HorizontalOptions="Start"
+                    Padding="0" />
+
+            <Label Text="{Binding HabitDescriptionLabel}" FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
+            <Border Padding="12,4">
+                <Entry Text="{Binding Description}"
+                       Placeholder="{Binding HabitDescriptionPlaceholder}"
+                       MaxLength="{Binding DescriptionMaxLength}"
+                       BackgroundColor="Transparent" />
+            </Border>
+
             <Label Text="{Binding ColorLabel}" FontAttributes="Bold"
                    TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
 
@@ -23,19 +74,29 @@
             <Border Padding="16"
                     Stroke="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource OutlineDark}}"
                     BackgroundColor="{AppThemeBinding Light={StaticResource Surface}, Dark={StaticResource SurfaceDark}}">
-                <Grid ColumnDefinitions="4,*" ColumnSpacing="12">
+                <Grid ColumnDefinitions="4,Auto,*" ColumnSpacing="12">
                     <BoxView Grid.Column="0"
                              Color="{Binding PreviewAccentColor}"
                              CornerRadius="2"
                              VerticalOptions="Fill"
                              HorizontalOptions="Fill" />
-                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                    <Label Grid.Column="1"
+                           Text="{Binding PreviewEmoji}"
+                           FontSize="28"
+                           VerticalOptions="Center"
+                           IsVisible="{Binding HasPreviewEmoji}" />
+                    <VerticalStackLayout Grid.Column="2" Spacing="4">
                         <Label Text="{Binding PreviewName}"
                                FontSize="18"
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
+                        <Label Text="{Binding PreviewDescription}"
+                               FontSize="14"
+                               IsVisible="{Binding HasPreviewDescription}"
+                               TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}" />
                         <Label Text="{Binding ColorPreviewHint}"
                                FontSize="14"
+                               IsVisible="{Binding ShowColorPreviewHint}"
                                TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}" />
                     </VerticalStackLayout>
                 </Grid>

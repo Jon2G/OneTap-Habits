@@ -36,7 +36,9 @@ public sealed class FirstLaunchSeedService : IFirstLaunchSeedService
 
 		var samples = SampleHabitSeed.Create(
 			_localization.Get("SampleHabitGym"),
-			_localization.Get("SampleHabitMedication"));
+			_localization.Get("SampleHabitMedication"),
+			_localization.Get("SampleHabitGymDescription"),
+			_localization.Get("SampleHabitMedicationDescription"));
 
 		guest.Habits.AddRange(samples);
 		await _guestStore.SaveAsync(guest);

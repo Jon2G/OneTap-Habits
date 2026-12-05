@@ -497,6 +497,10 @@ public sealed class TodayHabitItem(
 	public string DeleteLabel { get; } = deleteLabel;
 	public string SwipeHint { get; } = swipeHint;
 	public Color AccentColor => Color.FromArgb(Habit.ColorHex);
+	public string DisplayEmoji => Habit.Emoji?.Trim() ?? string.Empty;
+	public bool HasEmoji => !string.IsNullOrWhiteSpace(DisplayEmoji);
+	public string DisplayDescription => Habit.Description?.Trim() ?? string.Empty;
+	public bool HasDescription => !string.IsNullOrWhiteSpace(DisplayDescription);
 
 	public bool IsDailyTargetMet => TodayCount >= DailyTarget;
 

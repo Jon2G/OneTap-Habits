@@ -5,7 +5,8 @@ Implementation plans for OneTap-Habits, written to be handed to Cursor (or any a
 | Plan | What it covers | Status |
 |---|---|---|
 | [free-tier-firebase.md](free-tier-firebase.md) | Keep the app on free tiers forever (Firebase Spark, GitHub Actions, Pages) for a single user; audit cloud calls, harden Firestore rules, add $0 budget alert and kill-switch | Planned |
-| connector-onetap-habits.md | Muse connector for OneTap-Habits (local-first, $0) | Not written yet |
+| [connector-onetap-habits.md](connector-onetap-habits.md) | Muse MCP Cloud Function connector (Blaze, Auth-gated) | Implemented (PR #7) |
+| [habit-emoji-and-description.md](habit-emoji-and-description.md) | Single emoji icon + description field on habits (#8) | In progress |
 
 ## Conventions
 

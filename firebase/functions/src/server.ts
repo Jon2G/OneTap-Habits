@@ -148,6 +148,8 @@ function habitSummary(h: Habit) {
   return {
     id: h.id,
     name: h.name,
+    emoji: h.emoji,
+    description: h.description,
     colorHex: h.colorHex,
     showInWidget: h.showInWidget,
     targetDays: h.targetDays,

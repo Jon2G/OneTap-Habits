@@ -73,7 +73,8 @@ public static class WidgetRemoteViewsBuilder
 
 			var habit = snapshot.Habits[i];
 			views.SetViewVisibility(CellIds[i], ViewStates.Visible);
-			views.SetTextViewText(NameIds[i], habit.Name);
+			var displayText = HabitNameDisplayHelper.GetWidgetDisplayText(habit.Emoji, habit.Name);
+			views.SetTextViewText(NameIds[i], displayText);
 			var progressText = WidgetProgressFormatter.FormatProgress(habit.Count, habit.TimesPerDay);
 			if (progressText is null)
 			{
@@ -84,7 +85,7 @@ public static class WidgetRemoteViewsBuilder
 				views.SetViewVisibility(ProgressIds[i], ViewStates.Visible);
 				views.SetTextViewText(ProgressIds[i], progressText);
 			}
-			if (HabitNameDisplayHelper.IsSingleEmoji(habit.Name))
+			if (HabitNameDisplayHelper.ShouldUseLargeWidgetText(habit.Emoji, habit.Name))
 			{
 				views.SetTextViewTextSize(
 					NameIds[i],

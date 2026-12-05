@@ -21,6 +21,16 @@ public sealed class HabitFirestoreDto
 	public string Name { get; set; } = string.Empty;
 
 #if ANDROID || IOS
+	[FirestoreProperty("emoji")]
+#endif
+	public string Emoji { get; set; } = string.Empty;
+
+#if ANDROID || IOS
+	[FirestoreProperty("description")]
+#endif
+	public string Description { get; set; } = string.Empty;
+
+#if ANDROID || IOS
 	[FirestoreProperty("color_hex")]
 #endif
 	public string ColorHex { get; set; } = "#4CAF50";
@@ -78,6 +88,8 @@ public sealed class HabitFirestoreDto
 	public static HabitFirestoreDto FromModel(Habit habit) => new()
 	{
 		Name = habit.Name,
+		Emoji = habit.Emoji ?? string.Empty,
+		Description = habit.Description ?? string.Empty,
 		ColorHex = habit.ColorHex,
 		ShowInWidget = habit.ShowInWidget,
 		TargetDays = habit.TargetDays.ToList(),
@@ -95,6 +107,8 @@ public sealed class HabitFirestoreDto
 	{
 		Id = id,
 		Name = Name,
+		Emoji = Emoji ?? string.Empty,
+		Description = Description ?? string.Empty,
 		ColorHex = ColorHex,
 		ShowInWidget = ShowInWidget,
 		TargetDays = TargetDays,

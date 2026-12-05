@@ -24,6 +24,7 @@ public static class WidgetSnapshotBuilder
 			{
 				Id = h.Id,
 				Name = h.Name,
+				Emoji = h.Emoji ?? string.Empty,
 				ColorHex = h.ColorHex,
 				Count = countMap.TryGetValue(h.Id, out var count) ? count : 0,
 				TimesPerDay = HabitDailyTargetHelper.GetDailyTarget(h)

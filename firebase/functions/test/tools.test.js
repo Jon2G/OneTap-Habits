@@ -11,6 +11,8 @@ class FakeStore {
       {
         id: "h-run",
         name: "Run",
+        emoji: "🏃",
+        description: "",
         colorHex: "#4CAF50",
         showInWidget: true,
         targetDays: [0, 1, 2, 3, 4, 5, 6],
@@ -26,6 +28,8 @@ class FakeStore {
       {
         id: "h-read",
         name: "Read",
+        emoji: "📚",
+        description: "",
         colorHex: "#2196F3",
         showInWidget: true,
         targetDays: [1, 3, 5],

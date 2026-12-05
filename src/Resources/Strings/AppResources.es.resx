@@ -97,8 +97,14 @@
   <data name="SampleHabitGym" xml:space="preserve">
     <value>Ir al gimnasio</value>
   </data>
+  <data name="SampleHabitGymDescription" xml:space="preserve">
+    <value>Entrenamiento de fuerza</value>
+  </data>
   <data name="SampleHabitMedication" xml:space="preserve">
     <value>Tomar medicación</value>
+  </data>
+  <data name="SampleHabitMedicationDescription" xml:space="preserve">
+    <value>Tomar pastilla</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Ajustes</value>
@@ -165,6 +171,21 @@
   </data>
   <data name="HabitNamePlaceholder" xml:space="preserve">
     <value>p. ej. Beber agua, Leer, Caminar</value>
+  </data>
+  <data name="HabitEmojiLabel" xml:space="preserve">
+    <value>Ícono</value>
+  </data>
+  <data name="HabitEmojiClear" xml:space="preserve">
+    <value>Quitar ícono</value>
+  </data>
+  <data name="HabitDescriptionLabel" xml:space="preserve">
+    <value>Descripción</value>
+  </data>
+  <data name="HabitDescriptionPlaceholder" xml:space="preserve">
+    <value>p. ej. tomar pastilla después del desayuno</value>
+  </data>
+  <data name="ErrorInvalidEmoji" xml:space="preserve">
+    <value>Elige un solo emoji para el ícono.</value>
   </data>
   <data name="Save" xml:space="preserve">
     <value>Guardar</value>

@@ -112,8 +112,9 @@ internal static class WidgetCardBuilder
 			var progress = WidgetProgressFormatter.FormatProgress(habit.Count, habit.TimesPerDay);
 			var displayName = isAnimating
 				? GetAnimationText(animation!.Kind)
-				: habit.Name;
-			var useLargeName = isAnimating || HabitNameDisplayHelper.IsSingleEmoji(habit.Name);
+				: HabitNameDisplayHelper.GetWidgetDisplayText(habit.Emoji, habit.Name);
+			var useLargeName = isAnimating ||
+				HabitNameDisplayHelper.ShouldUseLargeWidgetText(habit.Emoji, habit.Name);
 
 			data[$"{prefix}_id"] = habit.Id;
 			data[$"{prefix}_name"] = displayName;

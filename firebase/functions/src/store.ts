@@ -25,6 +25,8 @@ export interface HabitStore {
 
 interface HabitDocData {
   name?: string;
+  emoji?: string;
+  description?: string;
   color_hex?: string;
   show_in_widget?: boolean;
   target_days?: number[];
@@ -49,6 +51,8 @@ function fromHabitDoc(id: string, data: HabitDocData): Habit {
   return {
     id,
     name: data.name ?? "",
+    emoji: data.emoji ?? "",
+    description: data.description ?? "",
     colorHex: data.color_hex ?? "#4CAF50",
     showInWidget: data.show_in_widget ?? true,
     targetDays: Array.isArray(data.target_days) ? data.target_days : [],

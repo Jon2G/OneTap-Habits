@@ -352,6 +352,8 @@ public sealed class WindowsFirestoreGateway : IFirestoreGateway
 	private static Dictionary<string, object> HabitFields(HabitFirestoreDto dto) => new()
 	{
 		["name"] = Field(dto.Name),
+		["emoji"] = Field(dto.Emoji ?? string.Empty),
+		["description"] = Field(dto.Description ?? string.Empty),
 		["color_hex"] = Field(dto.ColorHex),
 		["show_in_widget"] = Field(dto.ShowInWidget),
 		["target_days"] = ArrayField(dto.TargetDays.Select(i => (long)i)),
@@ -378,6 +380,8 @@ public sealed class WindowsFirestoreGateway : IFirestoreGateway
 		return new HabitFirestoreDto
 		{
 			Name = ReadString(fields, "name"),
+			Emoji = ReadString(fields, "emoji"),
+			Description = ReadString(fields, "description"),
 			ColorHex = ReadString(fields, "color_hex"),
 			ShowInWidget = ReadBool(fields, "show_in_widget"),
 			TargetDays = ReadIntList(fields, "target_days"),

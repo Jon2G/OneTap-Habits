@@ -25,6 +25,60 @@ public static class HabitNameDisplayHelper
 		return IsEmojiOnlyGrapheme(grapheme);
 	}
 
+	/// <summary>
+	/// If <paramref name="name"/> starts with a single emoji grapheme, splits it out.
+	/// Remainder is trimmed; when the name was emoji-only, remainder is empty.
+	/// </summary>
+	public static bool TrySplitLeadingEmoji(string? name, out string emoji, out string remainder)
+	{
+		emoji = string.Empty;
+		remainder = string.Empty;
+		if (string.IsNullOrWhiteSpace(name))
+		{
+			return false;
+		}
+
+		var trimmed = name.Trim();
+		var info = new StringInfo(trimmed);
+		if (info.LengthInTextElements < 1)
+		{
+			return false;
+		}
+
+		var first = info.SubstringByTextElements(0, 1);
+		// Require a real emoji presentation (or flag / completed keycap), not a bare digit/#/*.
+		if (!IsSingleEmoji(first) || IsBareKeycapBase(first))
+		{
+			return false;
+		}
+
+		emoji = first;
+		remainder = info.LengthInTextElements == 1
+			? string.Empty
+			: info.SubstringByTextElements(1).Trim();
+		return true;
+	}
+
+	private static bool IsBareKeycapBase(string grapheme)
+	{
+		var runes = grapheme.EnumerateRunes().ToArray();
+		return runes.Length == 1 && IsKeycapBase(runes[0]);
+	}
+
+	/// <summary>Widget display: dedicated emoji field, else legacy single-emoji name.</summary>
+	public static string GetWidgetDisplayText(string? emoji, string? name)
+	{
+		if (!string.IsNullOrWhiteSpace(emoji) && IsSingleEmoji(emoji))
+		{
+			return emoji.Trim();
+		}
+
+		return name?.Trim() ?? string.Empty;
+	}
+
+	public static bool ShouldUseLargeWidgetText(string? emoji, string? name) =>
+		(!string.IsNullOrWhiteSpace(emoji) && IsSingleEmoji(emoji)) || IsSingleEmoji(name);
+
 	private static bool IsEmojiOnlyGrapheme(string grapheme)
 	{
 		var hasPrimaryEmoji = false;

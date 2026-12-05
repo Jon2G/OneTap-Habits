@@ -6,6 +6,8 @@ public sealed class WidgetHabitEntry
 
 	public string Name { get; set; } = string.Empty;
 
+	public string Emoji { get; set; } = string.Empty;
+
 	public string ColorHex { get; set; } = HabitColorPalette.Default;
 
 	public int Count { get; set; }

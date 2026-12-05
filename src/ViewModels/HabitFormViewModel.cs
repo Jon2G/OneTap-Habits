@@ -11,6 +11,16 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 {
 	private static readonly int[] AllDays = [1, 2, 3, 4, 5, 6, 7];
 
+	private static readonly string[] CommonEmojis =
+	[
+		"💪", "🏋️", "🏃", "🚴", "🧘", "🚶",
+		"💊", "💧", "🥗", "🍎", "☕", "🚭",
+		"📚", "✍️", "🧠", "🎯", "📝", "💻",
+		"😴", "🧹", "🧼", "🦷", "🚿", "🧴",
+		"🙏", "❤️", "😊", "🎧", "🎸", "🎨",
+		"🌱", "🐕", "🐈", "💰", "⏰", "📵"
+	];
+
 	private readonly IHabitService _habitService;
 	private readonly ILocalizationService _localization;
 	private readonly IWidgetRefreshService _widgetRefresh;
@@ -20,6 +30,12 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 
 	[ObservableProperty]
 	private string name = string.Empty;
+
+	[ObservableProperty]
+	private string emoji = string.Empty;
+
+	[ObservableProperty]
+	private string description = string.Empty;
 
 	[ObservableProperty]
 	private string selectedColorHex = HabitColorPalette.Default;
@@ -62,6 +78,7 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 
 	public ObservableCollection<DayToggleItem> WeekDays { get; } = [];
 	public ObservableCollection<ColorSwatchItem> ColorOptions { get; } = [];
+	public ObservableCollection<EmojiOptionItem> EmojiOptions { get; } = [];
 
 	public HabitFormViewModel(
 		IHabitService habitService,
@@ -79,6 +96,11 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 			ColorOptions.Add(new ColorSwatchItem(hex));
 		}
 
+		foreach (var option in CommonEmojis)
+		{
+			EmojiOptions.Add(new EmojiOptionItem(option));
+		}
+
 		SelectedColorHex = HabitColorPalette.PickRandom();
 
 		for (var day = 1; day <= 7; day++)
@@ -90,6 +112,11 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 	public string Title => _localization.Get(IsEditing ? "EditHabit" : "AddHabit");
 	public string HabitNameLabel => _localization.Get("HabitName");
 	public string HabitNamePlaceholder => _localization.Get("HabitNamePlaceholder");
+	public string HabitEmojiLabel => _localization.Get("HabitEmojiLabel");
+	public string HabitEmojiClearLabel => _localization.Get("HabitEmojiClear");
+	public string HabitDescriptionLabel => _localization.Get("HabitDescriptionLabel");
+	public string HabitDescriptionPlaceholder => _localization.Get("HabitDescriptionPlaceholder");
+	public int DescriptionMaxLength => Habit.MaxDescriptionLength;
 	public string ColorLabel => _localization.Get("ColorLabel");
 	public string ColorPreviewLabel => _localization.Get("ColorPreview");
 	public string ColorPreviewHint => _localization.Get("ColorPreviewHint");
@@ -121,6 +148,11 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 	public string SaveLabel => _localization.Get("Save");
 
 	public string PreviewName => string.IsNullOrWhiteSpace(Name) ? HabitNamePlaceholder : Name.Trim();
+	public string PreviewEmoji => Emoji?.Trim() ?? string.Empty;
+	public bool HasPreviewEmoji => !string.IsNullOrWhiteSpace(PreviewEmoji);
+	public string PreviewDescription => Description?.Trim() ?? string.Empty;
+	public bool HasPreviewDescription => !string.IsNullOrWhiteSpace(PreviewDescription);
+	public bool ShowColorPreviewHint => !HasPreviewDescription;
 	public Color PreviewAccentColor => Color.FromArgb(SelectedColorHex);
 
 	public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -137,6 +169,20 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 	}
 
 	partial void OnNameChanged(string value) => OnPropertyChanged(nameof(PreviewName));
+
+	partial void OnEmojiChanged(string value)
+	{
+		SyncEmojiSelection();
+		OnPropertyChanged(nameof(PreviewEmoji));
+		OnPropertyChanged(nameof(HasPreviewEmoji));
+	}
+
+	partial void OnDescriptionChanged(string value)
+	{
+		OnPropertyChanged(nameof(PreviewDescription));
+		OnPropertyChanged(nameof(HasPreviewDescription));
+		OnPropertyChanged(nameof(ShowColorPreviewHint));
+	}
 
 	partial void OnTimesPerWeekChanged(int value)
 	{
@@ -187,6 +233,18 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 	}
 
 	[RelayCommand]
+	private void SelectEmoji(EmojiOptionItem option)
+	{
+		Emoji = option.Emoji;
+	}
+
+	[RelayCommand]
+	private void ClearEmoji()
+	{
+		Emoji = string.Empty;
+	}
+
+	[RelayCommand]
 	private void SetScheduleSpecificDays()
 	{
 		ScheduleMode = HabitScheduleMode.SpecificDays;
@@ -207,6 +265,19 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 		{
 			ErrorMessage = _localization.Get("ErrorHabitNameRequired");
 			return;
+		}
+
+		var normalizedEmoji = Emoji?.Trim() ?? string.Empty;
+		if (!string.IsNullOrEmpty(normalizedEmoji) && !HabitNameDisplayHelper.IsSingleEmoji(normalizedEmoji))
+		{
+			ErrorMessage = _localization.Get("ErrorInvalidEmoji");
+			return;
+		}
+
+		var normalizedDescription = (Description ?? string.Empty).Trim();
+		if (normalizedDescription.Length > Habit.MaxDescriptionLength)
+		{
+			normalizedDescription = normalizedDescription[..Habit.MaxDescriptionLength];
 		}
 
 		List<int> targetDays;
@@ -250,6 +321,8 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 			}
 
 			habit.Name = Name.Trim();
+			habit.Emoji = normalizedEmoji;
+			habit.Description = normalizedDescription;
 			habit.ColorHex = HabitColorPalette.Normalize(SelectedColorHex);
 			habit.ShowInWidget = ShowInWidget;
 			habit.TargetDays = targetDays;
@@ -291,6 +364,8 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 		}
 
 		Name = habit.Name;
+		Emoji = habit.Emoji ?? string.Empty;
+		Description = habit.Description ?? string.Empty;
 		SelectedColorHex = HabitColorPalette.Normalize(habit.ColorHex);
 		ShowInWidget = habit.ShowInWidget;
 		ScheduleMode = habit.ScheduleMode;
@@ -318,6 +393,7 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 		}
 
 		SyncColorSelection();
+		SyncEmojiSelection();
 		OnPropertyChanged(nameof(ShowSpecificDaySelection));
 		OnPropertyChanged(nameof(ShowSpecificDaysSection));
 		OnPropertyChanged(nameof(ShowTimesPerWeekSection));
@@ -330,6 +406,11 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 		OnPropertyChanged(nameof(TimesPerDayDisplay));
 		OnPropertyChanged(nameof(TimesPerDayStepper));
 		OnPropertyChanged(nameof(PreviewName));
+		OnPropertyChanged(nameof(PreviewEmoji));
+		OnPropertyChanged(nameof(HasPreviewEmoji));
+		OnPropertyChanged(nameof(PreviewDescription));
+		OnPropertyChanged(nameof(HasPreviewDescription));
+		OnPropertyChanged(nameof(ShowColorPreviewHint));
 		OnPropertyChanged(nameof(PreviewAccentColor));
 	}
 
@@ -338,6 +419,14 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 		foreach (var option in ColorOptions)
 		{
 			option.IsSelected = option.Hex.Equals(SelectedColorHex, StringComparison.OrdinalIgnoreCase);
+		}
+	}
+
+	private void SyncEmojiSelection()
+	{
+		foreach (var option in EmojiOptions)
+		{
+			option.IsSelected = option.Emoji == Emoji;
 		}
 	}
 
@@ -361,6 +450,16 @@ public partial class ColorSwatchItem : ObservableObject
 	public string Hex { get; }
 
 	public Color DisplayColor => Color.FromArgb(Hex);
+
+	[ObservableProperty]
+	private bool isSelected;
+}
+
+public partial class EmojiOptionItem : ObservableObject
+{
+	public EmojiOptionItem(string emoji) => Emoji = emoji;
+
+	public string Emoji { get; }
 
 	[ObservableProperty]
 	private bool isSelected;

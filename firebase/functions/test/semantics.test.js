@@ -11,6 +11,8 @@ const {
 const specific = (over = {}) => ({
   id: "h1",
   name: "Run",
+  emoji: "",
+  description: "",
   colorHex: "#4CAF50",
   showInWidget: true,
   targetDays: [1, 3, 5],

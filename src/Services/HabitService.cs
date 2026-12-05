@@ -1,6 +1,7 @@
 using OneTapHabits.Models;
 using OneTapHabits.Services.Firebase;
 using OneTapHabits.Services.Firestore;
+using OneTapHabits.Services.Widget;
 
 namespace OneTapHabits.Services;
 
@@ -32,12 +33,16 @@ public sealed class HabitService : IHabitService
 		{
 			var guest = await _guestStore.LoadAsync();
 			var habits = guest.Habits.Where(h => h.IsActive).ToList();
-			if (HabitSortOrderHelper.TryApplyLegacySortOrders(habits))
+			var guestChanged = HabitSortOrderHelper.TryApplyLegacySortOrders(habits);
+			guestChanged |= HabitEmojiMigrationHelper.TryMigrateLeadingEmojis(habits);
+			if (guestChanged)
 			{
 				foreach (var habit in habits)
 				{
 					var stored = guest.Habits.First(h => h.Id == habit.Id);
 					stored.SortOrder = habit.SortOrder;
+					stored.Emoji = habit.Emoji;
+					stored.Name = habit.Name;
 				}
 
 				await _guestStore.SaveAsync(guest);
@@ -48,7 +53,9 @@ public sealed class HabitService : IHabitService
 
 		var userId = RequireUserId();
 		var cloudHabits = (await _cloudStore.GetActiveHabitsAsync(userId)).ToList();
-		if (HabitSortOrderHelper.TryApplyLegacySortOrders(cloudHabits))
+		var cloudChanged = HabitSortOrderHelper.TryApplyLegacySortOrders(cloudHabits);
+		cloudChanged |= HabitEmojiMigrationHelper.TryMigrateLeadingEmojis(cloudHabits);
+		if (cloudChanged)
 		{
 			foreach (var habit in cloudHabits)
 			{
@@ -85,6 +92,8 @@ public sealed class HabitService : IHabitService
 		habit.TimesPerDay = habit.ScheduleMode == HabitScheduleMode.SpecificDays
 			? Math.Clamp(habit.TimesPerDay, 1, 10)
 			: 1;
+		habit.Emoji = NormalizeEmoji(habit.Emoji);
+		habit.Description = NormalizeDescription(habit.Description);
 
 		if (_auth.IsGuest)
 		{
@@ -170,6 +179,30 @@ public sealed class HabitService : IHabitService
 
 	private static IReadOnlyList<Habit> OrderHabits(IEnumerable<Habit> habits) =>
 		habits.OrderBy(h => h.SortOrder).ThenBy(h => h.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
+	private static string NormalizeEmoji(string? emoji)
+	{
+		if (string.IsNullOrWhiteSpace(emoji))
+		{
+			return string.Empty;
+		}
+
+		var trimmed = emoji.Trim();
+		return HabitNameDisplayHelper.IsSingleEmoji(trimmed) ? trimmed : string.Empty;
+	}
+
+	private static string NormalizeDescription(string? description)
+	{
+		if (string.IsNullOrWhiteSpace(description))
+		{
+			return string.Empty;
+		}
+
+		var trimmed = description.Trim();
+		return trimmed.Length <= Habit.MaxDescriptionLength
+			? trimmed
+			: trimmed[..Habit.MaxDescriptionLength];
+	}
 
 	private string RequireUserId() =>
 		_firebaseAuth.CurrentUser?.Uid

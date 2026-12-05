@@ -6,6 +6,8 @@
 export interface Habit {
   id: string;
   name: string;
+  emoji: string;
+  description: string;
   colorHex: string;
   showInWidget: boolean;
   targetDays: number[];

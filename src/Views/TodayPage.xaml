@@ -118,11 +118,19 @@
                                     <behaviors:LongPressBehavior Command="{Binding DecrementCommand}"
                                                                  CommandParameter="{Binding .}" />
                                 </Border.Behaviors>
-                                <Grid ColumnDefinitions="4,*" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="4,Auto,*" ColumnSpacing="12">
                                     <BoxView Grid.Column="0" Color="{Binding AccentColor}" CornerRadius="2" />
-                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                    <Label Grid.Column="1"
+                                           Text="{Binding DisplayEmoji}"
+                                           FontSize="28"
+                                           VerticalOptions="Center"
+                                           IsVisible="{Binding HasEmoji}" />
+                                    <VerticalStackLayout Grid.Column="2" Spacing="4">
                                         <Label Text="{Binding Habit.Name}" FontSize="18" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
+                                        <Label Text="{Binding DisplayDescription}" FontSize="14"
+                                               IsVisible="{Binding HasDescription}"
+                                               TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}" />
                                         <Label Text="{Binding StreakLabel}" FontSize="14"
                                                TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}" />
                                         <Label Text="{Binding CompletedLabel}" FontSize="13"

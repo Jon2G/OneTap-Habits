@@ -12,6 +12,8 @@ public class HabitFirestoreMappingTests
 		{
 			Id = "habit123",
 			Name = "Read",
+			Emoji = "📚",
+			Description = "20 pages before bed",
 			ColorHex = "#FF5722",
 			ShowInWidget = false,
 			TargetDays = [1, 3, 5],
@@ -30,6 +32,8 @@ public class HabitFirestoreMappingTests
 
 		Assert.Equal(original.Id, restored.Id);
 		Assert.Equal(original.Name, restored.Name);
+		Assert.Equal(original.Emoji, restored.Emoji);
+		Assert.Equal(original.Description, restored.Description);
 		Assert.Equal(original.ColorHex, restored.ColorHex);
 		Assert.Equal(original.ShowInWidget, restored.ShowInWidget);
 		Assert.Equal(original.TargetDays, restored.TargetDays);
@@ -63,6 +67,8 @@ internal static class HabitFirestoreTestMapping
 	internal sealed class Fields
 	{
 		public string Name { get; init; } = string.Empty;
+		public string Emoji { get; init; } = string.Empty;
+		public string Description { get; init; } = string.Empty;
 		public string ColorHex { get; init; } = "#4CAF50";
 		public bool ShowInWidget { get; init; } = true;
 		public List<int> TargetDays { get; init; } = [];
@@ -79,6 +85,8 @@ internal static class HabitFirestoreTestMapping
 	public static Fields FromModel(Habit habit) => new()
 	{
 		Name = habit.Name,
+		Emoji = habit.Emoji ?? string.Empty,
+		Description = habit.Description ?? string.Empty,
 		ColorHex = habit.ColorHex,
 		ShowInWidget = habit.ShowInWidget,
 		TargetDays = habit.TargetDays.ToList(),
@@ -96,6 +104,8 @@ internal static class HabitFirestoreTestMapping
 	{
 		Id = id,
 		Name = fields.Name,
+		Emoji = fields.Emoji,
+		Description = fields.Description,
 		ColorHex = fields.ColorHex,
 		ShowInWidget = fields.ShowInWidget,
 		TargetDays = fields.TargetDays,
