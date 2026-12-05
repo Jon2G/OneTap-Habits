@@ -6,7 +6,9 @@ Firestore (signed-in mode) — no local files, no `adb`, no force-stopping the
 app.
 
 - **Endpoint:** `POST https://us-central1-onetap-habits.cloudfunctions.net/mcp`
-  (MCP Streamable HTTP, stateless). `GET /` is a health check.
+  (MCP Streamable HTTP, **stateless JSON response mode** — not SSE streams).
+  Clients must still send `Accept: application/json, text/event-stream`.
+  `GET /` is a health check.
 - **Tools:** `list_habits`, `get_today`, `log_completion`, `decrement_count`,
   `get_streak` — same semantics as the app (daily target, schedule
   visibility, count floored at 0, one log entry per habit+date, count-0
@@ -93,7 +95,7 @@ tripwire — check it if you ever get a billing email.
 ```bash
 cd firebase/functions
 npm install
-npm test        # tsc build + unit + tool tests (mocked store, no Firebase)
+npm test        # tsc build + unit + tool + HTTP transport tests (no Firebase)
 npm run serve   # Firebase emulator (functions only)
 ```
 
@@ -103,11 +105,19 @@ Deploy (or let the GitHub workflow do it on push to `main`):
 firebase deploy --only functions --project onetap-habits
 ```
 
+Live smoke after deploy (fresh Firebase ID token required):
+
+```bash
+FIREBASE_ID_TOKEN=<idToken> npm run smoke:list-habits
+# optional: SMOKE_ROUNDS=4 MCP_URL=https://us-central1-onetap-habits.cloudfunctions.net/mcp
+```
+
 ## Files
 
-- `src/index.ts` — the `mcp` onRequest function (region, caps, routing).
+- `src/index.ts` — the `mcp` onRequest function (region, caps, routing, JSON response mode).
 - `src/server.ts` — the 5 MCP tools.
 - `src/store.ts` — Firestore access (`users/{uid}/habits`, `users/{uid}/logs`).
 - `src/semantics.ts` — pure habit rules (target, visibility, streak).
 - `src/auth.ts` — ID-token verification + UID allowlist.
-- `test/` — `node:test` suites (mocked store; no Firebase needed).
+- `test/` — `node:test` suites (mocked store; no Firebase needed), including HTTP transport.
+- `scripts/smoke-list-habits.mjs` — live `list_habits` completeness check against the deployed function.

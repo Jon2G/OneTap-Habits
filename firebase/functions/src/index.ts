@@ -45,12 +45,12 @@ export const mcp = onRequest(async (req, res) => {
 
   const store = new FirestoreStore(db, caller.uid);
   const server = createMcpServer(store);
+  // JSON response mode: Cloud Functions + SSE is unreliable for multi-KB
+  // tools/call bodies (truncated mid-stream). Stateless request/response
+  // fits this host; clients already Accept application/json + text/event-stream.
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless mode
-  });
-  res.on("close", () => {
-    transport.close().catch(() => undefined);
-    server.close().catch(() => undefined);
+    enableJsonResponse: true,
   });
   try {
     await server.connect(transport);
@@ -62,5 +62,8 @@ export const mcp = onRequest(async (req, res) => {
         detail: error instanceof Error ? error.message : String(error),
       });
     }
+  } finally {
+    await transport.close().catch(() => undefined);
+    await server.close().catch(() => undefined);
   }
 });
