@@ -1,10 +1,8 @@
 name: Deploy Firebase Functions
 
-# Deploys the functions in firebase/functions/ with
-# jsryudev/deploy-firebase-functions (same action as AdministraDepartamentos'
-# .github/workflows/firebaseFunctions.yml). The action runs `npm install` and
-# `firebase deploy --only functions` — i.e. every function in the directory,
-# which today is just `mcp`.
+# Deploys firebase/functions/ (today: `mcp`) with firebase-tools.
+# --force applies the default Artifact Registry cleanup policy in
+# non-interactive CI (without it, deploy succeeds but the job exits 1).
 
 on:
   push:
@@ -20,18 +18,25 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase/functions
+
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+          cache-dependency-path: firebase/functions/package-lock.json
 
       # The function only serves UIDs on the ALLOWED_UIDS allowlist.
       # Written to firebase/functions/.env (gitignored) so the Firebase CLI
       # resolves the param at deploy time. If the secret is missing, the
       # deploy still succeeds but the function denies everyone (fail closed).
       - name: Write functions .env (UID allowlist)
+        working-directory: .
         run: |
           if [ -n "$MCP_ALLOWED_UIDS" ]; then
             printf 'ALLOWED_UIDS=%s\n' "$MCP_ALLOWED_UIDS" > firebase/functions/.env
@@ -41,8 +46,17 @@ jobs:
         env:
           MCP_ALLOWED_UIDS: ${{ secrets.MCP_ALLOWED_UIDS }}
 
-      - uses: jsryudev/deploy-firebase-functions@v20.0.1
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Deploy functions
+        working-directory: firebase
+        run: |
+          npx firebase-tools@latest deploy \
+            --only functions \
+            --project onetap-habits \
+            --non-interactive \
+            --force \
+            --token "$FIREBASE_TOKEN"
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-          FIREBASE_PROJECT: 'onetap-habits'
-          FUNCTIONS_DIR: './firebase/functions'
