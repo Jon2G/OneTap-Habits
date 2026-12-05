@@ -17,7 +17,7 @@ public class HabitEmojiMigrationHelperTests
 	}
 
 	[Fact]
-	public void TryMigrateHabit_KeepsEmojiAsName_WhenNameWasEmojiOnly()
+	public void TryMigrateHabit_KeepsEmojiAsName_WhenNameWasEmojiOnly_AndNoDescription()
 	{
 		var habit = new Habit { Name = "🏋️", Emoji = string.Empty };
 
@@ -27,7 +27,49 @@ public class HabitEmojiMigrationHelperTests
 	}
 
 	[Fact]
-	public void TryMigrateHabit_NoOp_WhenEmojiAlreadySet()
+	public void TryMigrateHabit_PromotesDescription_WhenNameIsEmojiOnly()
+	{
+		var habit = new Habit
+		{
+			Name = "🌿",
+			Emoji = string.Empty,
+			Description = "Tomar clorofila"
+		};
+
+		Assert.True(HabitEmojiMigrationHelper.TryMigrateHabit(habit));
+		Assert.Equal("🌿", habit.Emoji);
+		Assert.Equal("Tomar clorofila", habit.Name);
+		Assert.Equal(string.Empty, habit.Description);
+	}
+
+	[Fact]
+	public void TryMigrateHabit_PromotesDescription_WhenEmojiAlreadySetAndNameRepeatsIcon()
+	{
+		var habit = new Habit
+		{
+			Name = "💊",
+			Emoji = "💊",
+			Description = "Tomar luvox"
+		};
+
+		Assert.True(HabitEmojiMigrationHelper.TryMigrateHabit(habit));
+		Assert.Equal("💊", habit.Emoji);
+		Assert.Equal("Tomar luvox", habit.Name);
+		Assert.Equal(string.Empty, habit.Description);
+	}
+
+	[Fact]
+	public void TryMigrateHabit_StripsMatchingLeadingEmojiFromName()
+	{
+		var habit = new Habit { Name = "💊 leftover", Emoji = "💊" };
+
+		Assert.True(HabitEmojiMigrationHelper.TryMigrateHabit(habit));
+		Assert.Equal("💊", habit.Emoji);
+		Assert.Equal("leftover", habit.Name);
+	}
+
+	[Fact]
+	public void TryMigrateHabit_NoOp_WhenEmojiAlreadySetWithDifferentLeadingEmoji()
 	{
 		var habit = new Habit { Name = "💊 leftover", Emoji = "💪" };
 

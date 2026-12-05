@@ -499,7 +499,9 @@ public sealed class TodayHabitItem(
 	public Color AccentColor => Color.FromArgb(Habit.ColorHex);
 	public string DisplayEmoji => Habit.Emoji?.Trim() ?? string.Empty;
 	public bool HasEmoji => !string.IsNullOrWhiteSpace(DisplayEmoji);
-	public string DisplayDescription => Habit.Description?.Trim() ?? string.Empty;
+	public string DisplayTitle => HabitNameDisplayHelper.GetCardTitle(Habit.Emoji, Habit.Name, Habit.Description);
+	public bool HasTitle => !string.IsNullOrWhiteSpace(DisplayTitle);
+	public string DisplayDescription => HabitNameDisplayHelper.GetCardDescription(Habit.Emoji, Habit.Name, Habit.Description);
 	public bool HasDescription => !string.IsNullOrWhiteSpace(DisplayDescription);
 
 	public bool IsDailyTargetMet => TodayCount >= DailyTarget;

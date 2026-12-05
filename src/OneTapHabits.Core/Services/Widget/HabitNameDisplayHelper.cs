@@ -76,6 +76,44 @@ public static class HabitNameDisplayHelper
 		return name?.Trim() ?? string.Empty;
 	}
 
+	/// <summary>
+	/// Today-card title: never repeat the icon emoji as the bold title when Description
+	/// already carries the human-readable text.
+	/// </summary>
+	public static string GetCardTitle(string? emoji, string? name, string? description)
+	{
+		var trimmedEmoji = emoji?.Trim() ?? string.Empty;
+		var trimmedName = name?.Trim() ?? string.Empty;
+		var trimmedDescription = description?.Trim() ?? string.Empty;
+
+		if (!string.IsNullOrEmpty(trimmedEmoji)
+		    && (string.IsNullOrEmpty(trimmedName)
+		        || string.Equals(trimmedName, trimmedEmoji, StringComparison.Ordinal)
+		        || IsSingleEmoji(trimmedName)))
+		{
+			return !string.IsNullOrEmpty(trimmedDescription) ? trimmedDescription : trimmedName;
+		}
+
+		return trimmedName;
+	}
+
+	/// <summary>
+	/// Secondary card line; empty when Description was promoted into the title to avoid duplicates.
+	/// </summary>
+	public static string GetCardDescription(string? emoji, string? name, string? description)
+	{
+		var trimmedDescription = description?.Trim() ?? string.Empty;
+		if (string.IsNullOrEmpty(trimmedDescription))
+		{
+			return string.Empty;
+		}
+
+		var title = GetCardTitle(emoji, name, description);
+		return string.Equals(trimmedDescription, title, StringComparison.Ordinal)
+			? string.Empty
+			: trimmedDescription;
+	}
+
 	public static bool ShouldUseLargeWidgetText(string? emoji, string? name) =>
 		(!string.IsNullOrWhiteSpace(emoji) && IsSingleEmoji(emoji)) || IsSingleEmoji(name);
 

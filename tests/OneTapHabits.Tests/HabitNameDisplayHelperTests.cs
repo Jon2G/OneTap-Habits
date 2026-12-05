@@ -68,4 +68,19 @@ public class HabitNameDisplayHelperTests
 		Assert.False(HabitNameDisplayHelper.ShouldUseLargeWidgetText("", "Medication"));
 		Assert.True(HabitNameDisplayHelper.ShouldUseLargeWidgetText("", "💪"));
 	}
+
+	[Fact]
+	public void GetCardTitle_UsesDescription_WhenNameRepeatsEmoji()
+	{
+		Assert.Equal("Tomar clorofila", HabitNameDisplayHelper.GetCardTitle("🌿", "🌿", "Tomar clorofila"));
+		Assert.Equal("Gym", HabitNameDisplayHelper.GetCardTitle("💪", "Gym", "Push day"));
+		Assert.Equal("🌿", HabitNameDisplayHelper.GetCardTitle("🌿", "🌿", ""));
+	}
+
+	[Fact]
+	public void GetCardDescription_HidesWhenPromotedToTitle()
+	{
+		Assert.Equal(string.Empty, HabitNameDisplayHelper.GetCardDescription("🌿", "🌿", "Tomar clorofila"));
+		Assert.Equal("Push day", HabitNameDisplayHelper.GetCardDescription("💪", "Gym", "Push day"));
+	}
 }

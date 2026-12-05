@@ -147,10 +147,17 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 
 	public string SaveLabel => _localization.Get("Save");
 
-	public string PreviewName => string.IsNullOrWhiteSpace(Name) ? HabitNamePlaceholder : Name.Trim();
+	public string PreviewName
+	{
+		get
+		{
+			var title = HabitNameDisplayHelper.GetCardTitle(Emoji, Name, Description);
+			return string.IsNullOrWhiteSpace(title) ? HabitNamePlaceholder : title;
+		}
+	}
 	public string PreviewEmoji => Emoji?.Trim() ?? string.Empty;
 	public bool HasPreviewEmoji => !string.IsNullOrWhiteSpace(PreviewEmoji);
-	public string PreviewDescription => Description?.Trim() ?? string.Empty;
+	public string PreviewDescription => HabitNameDisplayHelper.GetCardDescription(Emoji, Name, Description);
 	public bool HasPreviewDescription => !string.IsNullOrWhiteSpace(PreviewDescription);
 	public bool ShowColorPreviewHint => !HasPreviewDescription;
 	public Color PreviewAccentColor => Color.FromArgb(SelectedColorHex);
@@ -168,17 +175,28 @@ public partial class HabitFormViewModel : ObservableObject, IQueryAttributable
 		OnPropertyChanged(nameof(Title));
 	}
 
-	partial void OnNameChanged(string value) => OnPropertyChanged(nameof(PreviewName));
+	partial void OnNameChanged(string value)
+	{
+		OnPropertyChanged(nameof(PreviewName));
+		OnPropertyChanged(nameof(PreviewDescription));
+		OnPropertyChanged(nameof(HasPreviewDescription));
+		OnPropertyChanged(nameof(ShowColorPreviewHint));
+	}
 
 	partial void OnEmojiChanged(string value)
 	{
 		SyncEmojiSelection();
 		OnPropertyChanged(nameof(PreviewEmoji));
 		OnPropertyChanged(nameof(HasPreviewEmoji));
+		OnPropertyChanged(nameof(PreviewName));
+		OnPropertyChanged(nameof(PreviewDescription));
+		OnPropertyChanged(nameof(HasPreviewDescription));
+		OnPropertyChanged(nameof(ShowColorPreviewHint));
 	}
 
 	partial void OnDescriptionChanged(string value)
 	{
+		OnPropertyChanged(nameof(PreviewName));
 		OnPropertyChanged(nameof(PreviewDescription));
 		OnPropertyChanged(nameof(HasPreviewDescription));
 		OnPropertyChanged(nameof(ShowColorPreviewHint));

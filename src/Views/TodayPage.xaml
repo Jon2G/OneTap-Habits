@@ -126,7 +126,8 @@
                                            VerticalOptions="Center"
                                            IsVisible="{Binding HasEmoji}" />
                                     <VerticalStackLayout Grid.Column="2" Spacing="4">
-                                        <Label Text="{Binding Habit.Name}" FontSize="18" FontAttributes="Bold"
+                                        <Label Text="{Binding DisplayTitle}" FontSize="18" FontAttributes="Bold"
+                                               IsVisible="{Binding HasTitle}"
                                                TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
                                         <Label Text="{Binding DisplayDescription}" FontSize="14"
                                                IsVisible="{Binding HasDescription}"
