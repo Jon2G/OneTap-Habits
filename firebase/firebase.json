@@ -1,17 +1,1 @@
-{
-  "firestore": {
-    "database": "(default)",
-    "location": "nam5",
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  },
-  "auth": {
-    "providers": {
-      "emailPassword": true,
-      "googleSignIn": {
-        "oAuthBrandDisplayName": "OneTap Habits",
-        "supportEmail": "jonyjouna@gmail.com"
-      }
-    }
-  }
-}
+{"auth":{"providers":{"emailPassword":true,"googleSignIn":{"oAuthBrandDisplayName":"OneTap Habits","supportEmail":"jonyjouna@gmail.com"}}},"firestore":{"database":"(default)","indexes":"firestore.indexes.json","location":"nam5","rules":"firestore.rules"},"functions":[{"codebase":"default","ignore":["node_modules",".git","firebase-debug.log","firebase-debug.*.log","*.local"],"predeploy":["npm --prefix \"$RESOURCE_DIR\" run build"],"source":"functions"}]}

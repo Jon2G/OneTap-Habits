@@ -1,0 +1,48 @@
+name: Deploy Firebase Functions
+
+# Deploys the functions in firebase/functions/ with
+# jsryudev/deploy-firebase-functions (same action as AdministraDepartamentos'
+# .github/workflows/firebaseFunctions.yml). The action runs `npm install` and
+# `firebase deploy --only functions` — i.e. every function in the directory,
+# which today is just `mcp`.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firebase/functions/**'
+      - '.github/workflows/firebase-functions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The function only serves UIDs on the ALLOWED_UIDS allowlist.
+      # Written to firebase/functions/.env (gitignored) so the Firebase CLI
+      # resolves the param at deploy time. If the secret is missing, the
+      # deploy still succeeds but the function denies everyone (fail closed).
+      - name: Write functions .env (UID allowlist)
+        run: |
+          if [ -n "$MCP_ALLOWED_UIDS" ]; then
+            printf 'ALLOWED_UIDS=%s\n' "$MCP_ALLOWED_UIDS" > firebase/functions/.env
+          else
+            echo "MCP_ALLOWED_UIDS secret is not configured; deploying with an empty allowlist (all calls denied)."
+          fi
+        env:
+          MCP_ALLOWED_UIDS: ${{ secrets.MCP_ALLOWED_UIDS }}
+
+      - uses: jsryudev/deploy-firebase-functions@v20.0.1
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_PROJECT: 'onetap-habits'
+          FUNCTIONS_DIR: './firebase/functions'
