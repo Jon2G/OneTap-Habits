@@ -77,8 +77,10 @@ far below all of them, so the expected cost is $0.
 
 What keeps it there:
 
-- `maxInstances: 1`, `minInstances: 0`, `256 MB`, 60s timeout
-  (`src/index.ts`, `setGlobalOptions`).
+- `maxInstances: 1`, `minInstances: 1`, `256 MB`, 60s timeout
+  (`src/index.ts`, `setGlobalOptions`). Keeping one warm instance avoids
+  cold-start connection drops on the hourly Muse `get_today` checker
+  (see issue #10); cost is still a single 256Mi instance.
 - A billing **budget + alert** in Google Cloud console — already set at
   **$1** (Nov 22, 2026). This is the tripwire: if usage ever blew past the
   free allowances it would bill instead of stopping, so check the alert if
@@ -105,19 +107,25 @@ Deploy (or let the GitHub workflow do it on push to `main`):
 firebase deploy --only functions --project onetap-habits
 ```
 
-Live smoke after deploy (fresh Firebase ID token required):
+Live smoke after deploy (fresh Firebase ID token required; token is never printed):
 
 ```bash
 FIREBASE_ID_TOKEN=<idToken> npm run smoke:list-habits
+FIREBASE_ID_TOKEN=<idToken> npm run smoke:get-today
 # optional: SMOKE_ROUNDS=4 MCP_URL=https://us-central1-onetap-habits.cloudfunctions.net/mcp
 ```
 
+After deploy with `minInstances: 1`, hourly POSTs around `:27` should stay warm
+(no `Starting new instance… AUTOSCALING` in Cloud Run system logs) and typically
+finish under ~1s.
+
 ## Files
 
-- `src/index.ts` — the `mcp` onRequest function (region, caps, routing, JSON response mode).
+- `src/index.ts` — the `mcp` onRequest function (region, caps, routing, JSON response mode, structured request logs, finish-before-teardown).
 - `src/server.ts` — the 5 MCP tools.
 - `src/store.ts` — Firestore access (`users/{uid}/habits`, `users/{uid}/logs`).
 - `src/semantics.ts` — pure habit rules (target, visibility, streak).
 - `src/auth.ts` — ID-token verification + UID allowlist.
 - `test/` — `node:test` suites (mocked store; no Firebase needed), including HTTP transport.
 - `scripts/smoke-list-habits.mjs` — live `list_habits` completeness check against the deployed function.
+- `scripts/smoke-get-today.mjs` — live `get_today` completeness check against the deployed function.
