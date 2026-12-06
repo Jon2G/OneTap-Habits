@@ -12,7 +12,7 @@ function makeLargeStore(count = 12) {
     description: `Description line ${i}: ${"x".repeat(60)}`,
     colorHex: "#14B8A6",
     showInWidget: true,
-    targetDays: [1, 2, 3, 4, 5, 6, 7],
+    targetDays: [0, 1, 2, 3, 4, 5, 6],
     scheduleMode: 0,
     timesPerWeek: 1,
     timesPerDay: 1,
@@ -37,6 +37,20 @@ function makeLargeStore(count = 12) {
       return 0;
     },
   };
+}
+
+function waitForResponseFinished(res) {
+  if (res.writableFinished) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      res.off("finish", done);
+      res.off("close", done);
+      resolve();
+    };
+    res.once("finish", done);
+    res.once("close", done);
+    if (res.writableFinished) done();
+  });
 }
 
 function startMcpHttpServer(store) {
@@ -79,6 +93,7 @@ function startMcpHttpServer(store) {
         );
       }
     } finally {
+      await waitForResponseFinished(res).catch(() => undefined);
       await transport.close().catch(() => undefined);
       await mcp.close().catch(() => undefined);
     }
@@ -108,6 +123,22 @@ async function postJsonRpc(url, message) {
   return { response, raw };
 }
 
+function assertCompleteToolsCall(raw, response, expectedId) {
+  assert.equal(response.status, 200, `status ${response.status}: ${raw}`);
+  const contentType = response.headers.get("content-type") ?? "";
+  assert.match(contentType, /application\/json/i, `content-type: ${contentType}`);
+  assert.ok(raw.length > 0, "empty response body");
+
+  const rpc = JSON.parse(raw);
+  assert.equal(rpc.jsonrpc, "2.0");
+  assert.equal(rpc.id, expectedId);
+  assert.equal(rpc.error, undefined, `rpc error: ${JSON.stringify(rpc.error)}`);
+  assert.ok(rpc.result, "missing result");
+  assert.equal(rpc.result.isError, undefined, JSON.stringify(rpc.result));
+  assert.ok(rpc.result.content?.[0]?.text, "missing result content text");
+  return JSON.parse(rpc.result.content[0].text);
+}
+
 test("HTTP JSON transport returns complete multi-KB list_habits body", async () => {
   const habitCount = 12;
   const { server, url } = await startMcpHttpServer(makeLargeStore(habitCount));
@@ -119,23 +150,48 @@ test("HTTP JSON transport returns complete multi-KB list_habits body", async () 
       params: { name: "list_habits", arguments: {} },
     });
 
-    assert.equal(response.status, 200, `status ${response.status}: ${raw}`);
-    const contentType = response.headers.get("content-type") ?? "";
-    assert.match(contentType, /application\/json/i, `content-type: ${contentType}`);
-
-    // Must be fully buffered JSON — truncated SSE would fail parse or cut mid-object.
     assert.ok(raw.length > 2000, `expected multi-KB body, got ${raw.length} bytes`);
-    const rpc = JSON.parse(raw);
-    assert.equal(rpc.jsonrpc, "2.0");
-    assert.equal(rpc.id, 1);
-    assert.equal(rpc.error, undefined, `rpc error: ${JSON.stringify(rpc.error)}`);
-    assert.ok(rpc.result, "missing result");
-    assert.equal(rpc.result.isError, undefined, JSON.stringify(rpc.result));
-
-    const payload = JSON.parse(rpc.result.content[0].text);
+    const payload = assertCompleteToolsCall(raw, response, 1);
     assert.equal(payload.habits.length, habitCount);
     assert.equal(payload.habits[0].id, "habit-00");
-    assert.equal(payload.habits[habitCount - 1].id, `habit-${String(habitCount - 1).padStart(2, "0")}`);
+    assert.equal(
+      payload.habits[habitCount - 1].id,
+      `habit-${String(habitCount - 1).padStart(2, "0")}`
+    );
+  } finally {
+    await new Promise((resolve, reject) =>
+      server.close((err) => (err ? reject(err) : resolve()))
+    );
+  }
+});
+
+test("HTTP JSON transport survives repeated get_today and list_habits calls", async () => {
+  const habitCount = 12;
+  const rounds = 4;
+  const { server, url } = await startMcpHttpServer(makeLargeStore(habitCount));
+  try {
+    for (let i = 1; i <= rounds; i++) {
+      const list = await postJsonRpc(url, {
+        jsonrpc: "2.0",
+        id: i * 2 - 1,
+        method: "tools/call",
+        params: { name: "list_habits", arguments: {} },
+      });
+      const listPayload = assertCompleteToolsCall(list.raw, list.response, i * 2 - 1);
+      assert.equal(listPayload.habits.length, habitCount);
+
+      const today = await postJsonRpc(url, {
+        jsonrpc: "2.0",
+        id: i * 2,
+        method: "tools/call",
+        params: { name: "get_today", arguments: { date: "2026-12-06" } },
+      });
+      const todayPayload = assertCompleteToolsCall(today.raw, today.response, i * 2);
+      assert.equal(todayPayload.date, "2026-12-06");
+      assert.equal(todayPayload.habits.length, habitCount);
+      assert.equal(typeof todayPayload.habits[0].count, "number");
+      assert.equal(typeof todayPayload.habits[0].completed, "boolean");
+    }
   } finally {
     await new Promise((resolve, reject) =>
       server.close((err) => (err ? reject(err) : resolve()))
