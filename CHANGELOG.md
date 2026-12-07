@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-07
+
+### Added
+- Settings UI for dedicated MCP tokens: create with default label, show plaintext once with copy, list token metadata, and revoke (English and Spanish).
+
 ## [1.4.0] - 2026-12-07
 
 ### Added
@@ -29,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Android Google Sign-In config parsing.
 - Windows widget polish.
 
-[Unreleased]: https://github.com/Jon2G/OneTap-Habits/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Jon2G/OneTap-Habits/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Jon2G/OneTap-Habits/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Jon2G/OneTap-Habits/compare/v1.3.17...v1.4.0
 [1.3.17]: https://github.com/Jon2G/OneTap-Habits/releases/tag/v1.3.17
