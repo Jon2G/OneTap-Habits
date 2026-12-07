@@ -48,6 +48,7 @@ public static class MauiProgram
 		builder.Services.AddSingleton<ICloudSyncService, CloudSyncService>();
 		builder.Services.AddSingleton<ILocalCloudStoreMigrationService, LocalCloudStoreMigrationService>();
 		builder.Services.AddSingleton<ICloudRestoreService, CloudRestoreService>();
+		builder.Services.AddSingleton<IMcpTokenService, McpTokenService>();
 		builder.Services.AddSingleton<IGuestDataSyncService, GuestDataSyncService>();
 		builder.Services.AddSingleton<IFirstLaunchSeedService, FirstLaunchSeedService>();
 		builder.Services.AddSingleton<IHabitService, HabitService>();

@@ -17,4 +17,7 @@ public interface IAuthService
 	Task AbortSignInAsync();
 
 	Task SignOutToGuestAsync();
+
+	/// <summary>Firebase ID token for the signed-in user. Throws if guest.</summary>
+	Task<string> GetIdTokenAsync(bool forceRefresh = false, CancellationToken cancellationToken = default);
 }

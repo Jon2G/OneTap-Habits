@@ -160,6 +160,54 @@
   <data name="RestoreCloudBackupSuccess" xml:space="preserve">
     <value>Copia restaurada: {0} hábitos y {1} registros subidos.</value>
   </data>
+  <data name="McpTokenSection" xml:space="preserve">
+    <value>Tokens MCP</value>
+  </data>
+  <data name="McpTokenHint" xml:space="preserve">
+    <value>Crea un token onetap_mcp_… de larga duración para Muse. El texto en claro se muestra solo una vez: cópialo ahora.</value>
+  </data>
+  <data name="McpTokenCreate" xml:space="preserve">
+    <value>Crear token</value>
+  </data>
+  <data name="McpTokenCopy" xml:space="preserve">
+    <value>Copiar token</value>
+  </data>
+  <data name="McpTokenCopied" xml:space="preserve">
+    <value>Token copiado al portapapeles.</value>
+  </data>
+  <data name="McpTokenHide" xml:space="preserve">
+    <value>Entendido, ocultar</value>
+  </data>
+  <data name="McpTokenRevoke" xml:space="preserve">
+    <value>Revocar</value>
+  </data>
+  <data name="McpTokenRevokeConfirmTitle" xml:space="preserve">
+    <value>¿Revocar token?</value>
+  </data>
+  <data name="McpTokenRevokeConfirmMessage" xml:space="preserve">
+    <value>Los clientes que usen este token dejarán de funcionar hasta que crees uno nuevo.</value>
+  </data>
+  <data name="McpTokenRevokeConfirm" xml:space="preserve">
+    <value>Revocar</value>
+  </data>
+  <data name="McpTokenRevokeCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="McpTokenActive" xml:space="preserve">
+    <value>Activo</value>
+  </data>
+  <data name="McpTokenRevoked" xml:space="preserve">
+    <value>Revocado</value>
+  </data>
+  <data name="McpTokenEmpty" xml:space="preserve">
+    <value>Aún no hay tokens.</value>
+  </data>
+  <data name="McpTokenFailed" xml:space="preserve">
+    <value>No se pudieron gestionar los tokens MCP. Inténtalo de nuevo.</value>
+  </data>
+  <data name="McpTokenCreated" xml:space="preserve">
+    <value>Token creado. Cópialo ahora: no se volverá a mostrar.</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Idioma</value>
   </data>

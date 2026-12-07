@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:OneTapHabits.ViewModels"
              x:Class="OneTapHabits.Views.SettingsPage"
+             x:Name="SettingsRoot"
              x:DataType="vm:SettingsViewModel"
              Title="{Binding Title}">
 
@@ -75,6 +76,83 @@
                    IsVisible="{Binding HasAccountError}"
                    FontSize="13"
                    TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}" />
+
+            <VerticalStackLayout IsVisible="{Binding IsSignedIn}" Spacing="12">
+                <BoxView HeightRequest="1"
+                         Color="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource OutlineDark}}"
+                         Margin="0,8" />
+
+                <Label Text="{Binding McpTokenSectionTitle}"
+                       FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
+
+                <Label Text="{Binding McpTokenHint}"
+                       FontSize="14"
+                       TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}" />
+
+                <Button Text="{Binding McpTokenCreateLabel}"
+                        Command="{Binding CreateMcpTokenCommand}"
+                        IsEnabled="{Binding CanManageMcpTokens}"
+                        BackgroundColor="Transparent"
+                        TextColor="{AppThemeBinding Light={StaticResource AccentComplete}, Dark={StaticResource AccentCompleteDark}}"
+                        BorderWidth="0"
+                        Padding="0"
+                        HorizontalOptions="Start" />
+
+                <ActivityIndicator IsRunning="{Binding IsMcpTokenBusy}"
+                                   IsVisible="{Binding IsMcpTokenBusy}"
+                                   Color="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                   HorizontalOptions="Start" />
+
+                <VerticalStackLayout IsVisible="{Binding HasPlaintextMcpToken}" Spacing="8">
+                    <Label Text="{Binding PlaintextMcpToken}"
+                           FontSize="12"
+                           LineBreakMode="TailTruncation"
+                           TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
+                    <Button Text="{Binding McpTokenCopyLabel}"
+                            Command="{Binding CopyMcpTokenCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource AccentComplete}, Dark={StaticResource AccentCompleteDark}}"
+                            BorderWidth="0"
+                            Padding="0"
+                            HorizontalOptions="Start" />
+                    <Button Text="{Binding McpTokenHideLabel}"
+                            Command="{Binding DismissPlaintextMcpTokenCommand}"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}"
+                            BorderWidth="0"
+                            Padding="0"
+                            HorizontalOptions="Start" />
+                </VerticalStackLayout>
+
+                <Label Text="{Binding McpTokenEmptyLabel}"
+                       IsVisible="{Binding ShowMcpTokenEmpty}"
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light={StaticResource OnSurfaceMuted}, Dark={StaticResource OnSurfaceMutedDark}}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding McpTokenItems}"
+                                     Spacing="10"
+                                     IsVisible="{Binding HasMcpTokenItems}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:McpTokenListItem">
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{Binding Summary}"
+                                       FontSize="13"
+                                       TextColor="{AppThemeBinding Light={StaticResource OnBackground}, Dark={StaticResource OnBackgroundDark}}" />
+                                <Button Text="{Binding Source={x:Reference SettingsRoot}, Path=BindingContext.McpTokenRevokeLabel}"
+                                        Command="{Binding Source={x:Reference SettingsRoot}, Path=BindingContext.RevokeMcpTokenCommand}"
+                                        CommandParameter="{Binding .}"
+                                        IsVisible="{Binding Active}"
+                                        BackgroundColor="Transparent"
+                                        TextColor="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}"
+                                        BorderWidth="0"
+                                        Padding="0"
+                                        HorizontalOptions="Start" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
 
             <BoxView HeightRequest="1"
                      Color="{AppThemeBinding Light={StaticResource Outline}, Dark={StaticResource OutlineDark}}"

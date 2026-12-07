@@ -78,6 +78,11 @@ public sealed class WindowsFirebaseAuthGateway : IFirebaseAuthGateway
 		return Task.CompletedTask;
 	}
 
+	public Task<string> GetIdTokenAsync(
+		bool forceRefresh = false,
+		CancellationToken cancellationToken = default) =>
+		GetValidIdTokenAsync(forceRefresh, cancellationToken);
+
 	internal Task<string> GetValidIdTokenAsync(CancellationToken cancellationToken = default) =>
 		GetValidIdTokenAsync(forceRefresh: false, cancellationToken);
 

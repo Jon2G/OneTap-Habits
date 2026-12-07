@@ -26,6 +26,23 @@ public sealed class PluginFirebaseAuthGateway : IFirebaseAuthGateway
 		cancellationToken.ThrowIfCancellationRequested();
 		return _auth.SignOutAsync();
 	}
+
+	public async Task<string> GetIdTokenAsync(
+		bool forceRefresh = false,
+		CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+		var user = _auth.CurrentUser
+			?? throw new InvalidOperationException("Not signed in.");
+		var result = await user.GetIdTokenResultAsync(forceRefresh);
+		var token = result?.Token;
+		if (string.IsNullOrWhiteSpace(token))
+		{
+			throw new InvalidOperationException("Firebase ID token was empty.");
+		}
+
+		return token;
+	}
 }
 
 public sealed class PluginFirestoreGateway : IFirestoreGateway

@@ -160,6 +160,54 @@
   <data name="RestoreCloudBackupSuccess" xml:space="preserve">
     <value>Cloud backup restored: {0} habits and {1} log entries uploaded.</value>
   </data>
+  <data name="McpTokenSection" xml:space="preserve">
+    <value>MCP tokens</value>
+  </data>
+  <data name="McpTokenHint" xml:space="preserve">
+    <value>Create a long-lived onetap_mcp_… token for Muse. The plaintext is shown only once — copy it now.</value>
+  </data>
+  <data name="McpTokenCreate" xml:space="preserve">
+    <value>Create token</value>
+  </data>
+  <data name="McpTokenCopy" xml:space="preserve">
+    <value>Copy token</value>
+  </data>
+  <data name="McpTokenCopied" xml:space="preserve">
+    <value>Token copied to clipboard.</value>
+  </data>
+  <data name="McpTokenHide" xml:space="preserve">
+    <value>Got it, hide</value>
+  </data>
+  <data name="McpTokenRevoke" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="McpTokenRevokeConfirmTitle" xml:space="preserve">
+    <value>Revoke token?</value>
+  </data>
+  <data name="McpTokenRevokeConfirmMessage" xml:space="preserve">
+    <value>Clients using this token will stop working until you create a new one.</value>
+  </data>
+  <data name="McpTokenRevokeConfirm" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="McpTokenRevokeCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="McpTokenActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="McpTokenRevoked" xml:space="preserve">
+    <value>Revoked</value>
+  </data>
+  <data name="McpTokenEmpty" xml:space="preserve">
+    <value>No tokens yet.</value>
+  </data>
+  <data name="McpTokenFailed" xml:space="preserve">
+    <value>Could not manage MCP tokens. Try again.</value>
+  </data>
+  <data name="McpTokenCreated" xml:space="preserve">
+    <value>Token created. Copy it now — it will not be shown again.</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
   </data>

@@ -52,4 +52,16 @@ public sealed class AuthService : IAuthService
 			await _firebaseAuth.SignOutAsync();
 		}
 	}
+
+	public Task<string> GetIdTokenAsync(
+		bool forceRefresh = false,
+		CancellationToken cancellationToken = default)
+	{
+		if (!IsSignedIn)
+		{
+			throw new InvalidOperationException("Not signed in.");
+		}
+
+		return _firebaseAuth.GetIdTokenAsync(forceRefresh, cancellationToken);
+	}
 }

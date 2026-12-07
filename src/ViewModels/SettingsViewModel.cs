@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -22,6 +23,7 @@ public partial class SettingsViewModel : ObservableObject
 	private readonly IDiagnosticLogService _diagnosticLog;
 	private readonly ICloudRestoreService _cloudRestore;
 	private readonly IAppStartupService _appStartup;
+	private readonly IMcpTokenService _mcpTokens;
 	private bool _suppressStartupToggle;
 
 	[ObservableProperty]
@@ -35,6 +37,12 @@ public partial class SettingsViewModel : ObservableObject
 
 	[ObservableProperty]
 	private bool isRestoreCloudBusy;
+
+	[ObservableProperty]
+	private bool isMcpTokenBusy;
+
+	[ObservableProperty]
+	private string? plaintextMcpToken;
 
 	[ObservableProperty]
 	private bool startWithWindows;
@@ -55,7 +63,8 @@ public partial class SettingsViewModel : ObservableObject
 		UpdateCoordinator updateCoordinator,
 		IDiagnosticLogService diagnosticLog,
 		ICloudRestoreService cloudRestore,
-		IAppStartupService appStartup)
+		IAppStartupService appStartup,
+		IMcpTokenService mcpTokens)
 	{
 		_authService = authService;
 		_googleSignInService = googleSignInService;
@@ -67,7 +76,10 @@ public partial class SettingsViewModel : ObservableObject
 		_diagnosticLog = diagnosticLog;
 		_cloudRestore = cloudRestore;
 		_appStartup = appStartup;
+		_mcpTokens = mcpTokens;
 	}
+
+	public ObservableCollection<McpTokenListItem> McpTokenItems { get; } = new();
 
 	public INavigation? Navigation { get; set; }
 
@@ -94,6 +106,13 @@ public partial class SettingsViewModel : ObservableObject
 	public string CheckForUpdatesLabel => _localization.Get("CheckForUpdates");
 	public string ExportDiagnosticLogsLabel => _localization.Get("ExportDiagnosticLogs");
 	public string RestoreCloudBackupLabel => _localization.Get("RestoreCloudBackup");
+	public string McpTokenSectionTitle => _localization.Get("McpTokenSection");
+	public string McpTokenHint => _localization.Get("McpTokenHint");
+	public string McpTokenCreateLabel => _localization.Get("McpTokenCreate");
+	public string McpTokenCopyLabel => _localization.Get("McpTokenCopy");
+	public string McpTokenHideLabel => _localization.Get("McpTokenHide");
+	public string McpTokenRevokeLabel => _localization.Get("McpTokenRevoke");
+	public string McpTokenEmptyLabel => _localization.Get("McpTokenEmpty");
 	public bool IsCheckForUpdatesSupported => DeviceInfo.Platform == DevicePlatform.Android;
 	public string WidgetSectionTitle => _localization.Get("WidgetSection");
 	public string WidgetTintLabel => _localization.Get("WidgetTintLabel");
@@ -111,6 +130,10 @@ public partial class SettingsViewModel : ObservableObject
 	public bool IsGoogleSignInSupported => _googleSignInService.IsSupported;
 	public bool CanUseGoogleSignIn => IsGoogleSignInSupported && !IsGoogleSignInBusy;
 	public bool CanRestoreCloudBackup => IsSignedIn && !IsRestoreCloudBusy;
+	public bool CanManageMcpTokens => IsSignedIn && !IsMcpTokenBusy;
+	public bool HasPlaintextMcpToken => !string.IsNullOrWhiteSpace(PlaintextMcpToken);
+	public bool HasMcpTokenItems => McpTokenItems.Count > 0;
+	public bool ShowMcpTokenEmpty => IsSignedIn && !IsMcpTokenBusy && !HasMcpTokenItems;
 	public bool HasAccountError => !string.IsNullOrWhiteSpace(AccountErrorMessage);
 	public string? SignedInEmail => _authService.UserEmail;
 
@@ -130,6 +153,15 @@ public partial class SettingsViewModel : ObservableObject
 
 	partial void OnIsRestoreCloudBusyChanged(bool value) =>
 		OnPropertyChanged(nameof(CanRestoreCloudBackup));
+
+	partial void OnIsMcpTokenBusyChanged(bool value)
+	{
+		OnPropertyChanged(nameof(CanManageMcpTokens));
+		OnPropertyChanged(nameof(ShowMcpTokenEmpty));
+	}
+
+	partial void OnPlaintextMcpTokenChanged(string? value) =>
+		OnPropertyChanged(nameof(HasPlaintextMcpToken));
 
 	partial void OnAccountErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasAccountError));
 
@@ -155,6 +187,7 @@ public partial class SettingsViewModel : ObservableObject
 	{
 		NotifyAccountPropertiesChanged();
 		OnPropertyChanged(nameof(CanUseGoogleSignIn));
+		_ = RefreshMcpTokensAsync();
 	}
 
 	private async Task RefreshStartupStateAsync()
@@ -413,6 +446,7 @@ public partial class SettingsViewModel : ObservableObject
 			AccountMessage = null;
 			await _authService.SignOutToGuestAsync();
 			await _widgetRefresh.RefreshAsync();
+			ClearMcpTokenState();
 			AccountMessage = _localization.Get("SignedOutToGuest");
 			NotifyAccountPropertiesChanged();
 			WeakReferenceMessenger.Default.Send(new AuthChangedMessage());
@@ -421,6 +455,170 @@ public partial class SettingsViewModel : ObservableObject
 		{
 			AccountErrorMessage = UserFriendlyErrorMapper.FromException(ex, _localization);
 		}
+	}
+
+	[RelayCommand]
+	private async Task CreateMcpTokenAsync()
+	{
+		if (IsMcpTokenBusy || !IsSignedIn)
+		{
+			return;
+		}
+
+		try
+		{
+			AccountErrorMessage = null;
+			AccountMessage = null;
+			IsMcpTokenBusy = true;
+			_diagnosticLog.LogInfo("McpTokens", "Create token requested from Settings.");
+			var created = await _mcpTokens.CreateAsync("Muse");
+			PlaintextMcpToken = created.Token;
+			AccountMessage = _localization.Get("McpTokenCreated");
+			await LoadMcpTokenItemsAsync();
+		}
+		catch (Exception ex)
+		{
+			_diagnosticLog.LogError("McpTokens", ex, "Create token failed.");
+			AccountErrorMessage = UserFriendlyErrorMapper.FromException(ex, _localization);
+			if (string.IsNullOrWhiteSpace(AccountErrorMessage))
+			{
+				AccountErrorMessage = _localization.Get("McpTokenFailed");
+			}
+		}
+		finally
+		{
+			IsMcpTokenBusy = false;
+		}
+	}
+
+	[RelayCommand]
+	private async Task CopyMcpTokenAsync()
+	{
+		if (string.IsNullOrWhiteSpace(PlaintextMcpToken))
+		{
+			return;
+		}
+
+		await Clipboard.Default.SetTextAsync(PlaintextMcpToken);
+		AccountMessage = _localization.Get("McpTokenCopied");
+	}
+
+	[RelayCommand]
+	private void DismissPlaintextMcpToken()
+	{
+		PlaintextMcpToken = null;
+	}
+
+	[RelayCommand]
+	private async Task RefreshMcpTokensAsync()
+	{
+		if (!IsSignedIn)
+		{
+			ClearMcpTokenState();
+			return;
+		}
+
+		if (IsMcpTokenBusy)
+		{
+			return;
+		}
+
+		try
+		{
+			IsMcpTokenBusy = true;
+			AccountErrorMessage = null;
+			await LoadMcpTokenItemsAsync();
+		}
+		catch (Exception ex)
+		{
+			_diagnosticLog.LogError("McpTokens", ex, "List tokens failed.");
+			AccountErrorMessage = UserFriendlyErrorMapper.FromException(ex, _localization);
+			if (string.IsNullOrWhiteSpace(AccountErrorMessage))
+			{
+				AccountErrorMessage = _localization.Get("McpTokenFailed");
+			}
+		}
+		finally
+		{
+			IsMcpTokenBusy = false;
+		}
+	}
+
+	[RelayCommand]
+	private async Task RevokeMcpTokenAsync(McpTokenListItem? item)
+	{
+		if (item is null || !item.Active || IsMcpTokenBusy || !IsSignedIn)
+		{
+			return;
+		}
+
+		var page = ResolveDialogPage();
+		if (page is null)
+		{
+			return;
+		}
+
+		var confirmed = await MainThread.InvokeOnMainThreadAsync(() =>
+			page.DisplayAlert(
+				_localization.Get("McpTokenRevokeConfirmTitle"),
+				_localization.Get("McpTokenRevokeConfirmMessage"),
+				_localization.Get("McpTokenRevokeConfirm"),
+				_localization.Get("McpTokenRevokeCancel")));
+		if (!confirmed)
+		{
+			return;
+		}
+
+		try
+		{
+			AccountErrorMessage = null;
+			AccountMessage = null;
+			IsMcpTokenBusy = true;
+			_diagnosticLog.LogInfo(
+				"McpTokens",
+				$"Revoke requested hashPrefix={item.TokenHashPrefix}");
+			await _mcpTokens.RevokeAsync(item.TokenHash);
+			PlaintextMcpToken = null;
+			await LoadMcpTokenItemsAsync();
+		}
+		catch (Exception ex)
+		{
+			_diagnosticLog.LogError("McpTokens", ex, "Revoke token failed.");
+			AccountErrorMessage = UserFriendlyErrorMapper.FromException(ex, _localization);
+			if (string.IsNullOrWhiteSpace(AccountErrorMessage))
+			{
+				AccountErrorMessage = _localization.Get("McpTokenFailed");
+			}
+		}
+		finally
+		{
+			IsMcpTokenBusy = false;
+		}
+	}
+
+	private async Task LoadMcpTokenItemsAsync()
+	{
+		var items = await _mcpTokens.ListAsync();
+		McpTokenItems.Clear();
+		foreach (var info in items)
+		{
+			McpTokenItems.Add(
+				new McpTokenListItem(
+					info,
+					_localization.Get("McpTokenActive"),
+					_localization.Get("McpTokenRevoked")));
+		}
+
+		OnPropertyChanged(nameof(HasMcpTokenItems));
+		OnPropertyChanged(nameof(ShowMcpTokenEmpty));
+	}
+
+	private void ClearMcpTokenState()
+	{
+		PlaintextMcpToken = null;
+		McpTokenItems.Clear();
+		OnPropertyChanged(nameof(HasMcpTokenItems));
+		OnPropertyChanged(nameof(ShowMcpTokenEmpty));
 	}
 
 	[RelayCommand]
@@ -511,6 +709,8 @@ public partial class SettingsViewModel : ObservableObject
 		OnPropertyChanged(nameof(IsSignedIn));
 		OnPropertyChanged(nameof(SignedInEmail));
 		OnPropertyChanged(nameof(CanRestoreCloudBackup));
+		OnPropertyChanged(nameof(CanManageMcpTokens));
+		OnPropertyChanged(nameof(ShowMcpTokenEmpty));
 	}
 
 	private void NotifyLocalizedPropertiesChanged()
@@ -536,6 +736,13 @@ public partial class SettingsViewModel : ObservableObject
 		OnPropertyChanged(nameof(CheckForUpdatesLabel));
 		OnPropertyChanged(nameof(ExportDiagnosticLogsLabel));
 		OnPropertyChanged(nameof(RestoreCloudBackupLabel));
+		OnPropertyChanged(nameof(McpTokenSectionTitle));
+		OnPropertyChanged(nameof(McpTokenHint));
+		OnPropertyChanged(nameof(McpTokenCreateLabel));
+		OnPropertyChanged(nameof(McpTokenCopyLabel));
+		OnPropertyChanged(nameof(McpTokenHideLabel));
+		OnPropertyChanged(nameof(McpTokenRevokeLabel));
+		OnPropertyChanged(nameof(McpTokenEmptyLabel));
 		OnPropertyChanged(nameof(WidgetSectionTitle));
 		OnPropertyChanged(nameof(WidgetTintLabel));
 		OnPropertyChanged(nameof(WidgetTintSubtleLabel));
@@ -546,6 +753,11 @@ public partial class SettingsViewModel : ObservableObject
 		if (!string.IsNullOrWhiteSpace(StartupErrorMessage))
 		{
 			StartupErrorMessage = _localization.Get("StartWithWindowsError");
+		}
+
+		if (IsSignedIn)
+		{
+			_ = RefreshMcpTokensAsync();
 		}
 	}
 }
