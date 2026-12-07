@@ -1,8 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function mcpTokenCreateValid(tokenHash) {
+      return request.resource.data.keys().hasAll(['UId', 'label', 'createdAt'])
+        && request.resource.data.UId is string
+        && request.resource.data.UId == request.auth.uid
+        && request.resource.data.label is string
+        && request.resource.data.label.size() > 0
+        && request.resource.data.label.size() <= 120
+        && (!('id' in request.resource.data)
+            || request.resource.data.id == tokenHash)
+        && (!('revokedAt' in request.resource.data)
+            || request.resource.data.revokedAt == null);
+    }
+
+    function mcpTokenUpdateValid() {
+      // Cannot change ownership; revoke / relabel only.
+      return request.resource.data.UId == resource.data.UId
+        && request.resource.data.UId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['revokedAt', 'label']);
+    }
+
     match /users/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Dedicated MCP API tokens: hash as doc id; plaintext never stored.
+    // Management normally goes through the mcpTokens Cloud Function (Admin SDK);
+    // client rules still allow a signed-in owner to manage their own tokens.
+    match /McpTokens/{tokenHash} {
+      allow read: if isSignedIn()
+                  && resource.data.UId == request.auth.uid;
+
+      allow create: if isSignedIn() && mcpTokenCreateValid(tokenHash);
+
+      allow update: if isSignedIn()
+                    && resource.data.UId == request.auth.uid
+                    && mcpTokenUpdateValid();
+
+      allow delete: if false;
     }
   }
 }

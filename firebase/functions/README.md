@@ -9,6 +9,8 @@ app.
   (MCP Streamable HTTP, **stateless JSON response mode** — not SSE streams).
   Clients must still send `Accept: application/json, text/event-stream`.
   `GET /` is a health check.
+- **Token management:** `POST https://us-central1-onetap-habits.cloudfunctions.net/mcpTokens`
+  (create / list / revoke dedicated tokens; Firebase ID token required).
 - **Tools:** `list_habits`, `get_today`, `log_completion`, `decrement_count`,
   `get_streak` — same semantics as the app (daily target, schedule
   visibility, count floored at 0, one log entry per habit+date, count-0
@@ -16,23 +18,39 @@ app.
 
 ## Auth
 
-Every request must carry the caller's Firebase Auth ID token:
+Two bearer credentials are accepted on `/mcp`:
 
-```http
-Authorization: Bearer <Firebase ID token>
+1. **Dedicated MCP token** (preferred for Muse / hourly checkers):
+   `Authorization: Bearer onetap_mcp_…`
+2. **Firebase Auth ID token** (still supported):
+   `Authorization: Bearer <Firebase ID token>`
+
+Both paths require the resolved UID to be on `ALLOWED_UIDS` (fail closed).
+The UID comes only from the verified credential (ID token or
+`McpTokens/{sha256}` document) — never from tool arguments. Token plaintext
+is never logged.
+
+### Dedicated tokens (`onetap_mcp_…`)
+
+- Generated with ≥256 bits of randomness (`onetap_mcp_` + base64url).
+- Server stores only `SHA-256(plaintext)` as the Firestore doc id under
+  `McpTokens/{hash}` with `UId`, `label`, `createdAt`, `revokedAt`.
+- Soft-revoke sets `revokedAt`; documents are never deleted.
+- Rotate: create a new token → update Muse → confirm → revoke the old hash.
+
+Create / list / revoke (owner-only; needs a **Firebase ID token**, not an MCP
+token):
+
+```bash
+cd firebase/functions
+FIREBASE_ID_TOKEN=<idToken> npm run mcp-token:create -- --label Muse
+# prints plaintext once — copy it now
+
+FIREBASE_ID_TOKEN=<idToken> npm run mcp-token:list
+FIREBASE_ID_TOKEN=<idToken> npm run mcp-token:revoke -- --hash <64-hex-sha256>
 ```
 
-The function verifies the token with the Admin SDK and only serves UIDs on
-the allowlist (`ALLOWED_UIDS`). Anything else gets 401 (missing/invalid
-token) or 403 (UID not allowed). The UID comes from the verified token only —
-never from the request body.
-
-Get your UID in Firebase console → Authentication → Users → User UID, and
-put it in `firebase/functions/.env` (gitignored):
-
-```text
-ALLOWED_UIDS=<your-uid>
-```
+### Firebase ID tokens
 
 ID tokens expire after 1 hour. Get a fresh one with the Firebase Auth REST
 API (Identity Toolkit) — sign in with email/password, then refresh:
@@ -50,22 +68,40 @@ curl -s "https://securetoken.googleapis.com/v1/token?key=<WEB_API_KEY>" \
 ```
 
 The web API key is in Firebase console → Project settings → General → Web
-API Key (it is a public identifier, not a secret — but keep the refresh
-token private). The MCP client must send a fresh token; wiring automatic
-refresh into the client is still an open item (see the plan).
+API Key (public identifier — keep the refresh token private).
+
+Allowlist UIDs in `firebase/functions/.env` (gitignored) or via the
+`MCP_ALLOWED_UIDS` GitHub secret:
+
+```text
+ALLOWED_UIDS=<your-uid>
+```
 
 ## MCP client config
+
+Prefer a dedicated token for long-lived clients (no hourly refresh):
 
 ```json
 {
   "mcpServers": {
     "onetap-habits": {
       "url": "https://us-central1-onetap-habits.cloudfunctions.net/mcp",
-      "headers": { "Authorization": "Bearer <Firebase ID token>" }
+      "headers": { "Authorization": "Bearer onetap_mcp_…" }
     }
   }
 }
 ```
+
+Firebase ID tokens still work the same way with `Authorization: Bearer <idToken>`.
+
+## Drop investigation note (issue #12)
+
+On 2026-12-07 14:27 CST, Muse reported `get_today` failure while Cloud Run
+logged HTTP **200**, warm latency (~0.1–0.4s), full `responseSize`, and
+`mcp.request_end` with `headersSent: true` — same client/GFE disagreement as
+issue #10. Dedicated tokens remove ID-token refresh friction; they do **not**
+by themselves fix intermittent transport drops. Keep `minInstances: 1`, JSON
+response mode, and finish-before-teardown.
 
 ## Cost guardrails ("topes")
 
@@ -86,7 +122,7 @@ What keeps it there:
   free allowances it would bill instead of stopping, so check the alert if
   you ever get a billing email.
 - The function only reads/writes `users/{your-uid}/habits` and
-  `users/{your-uid}/logs`.
+  `users/{your-uid}/logs` (plus `McpTokens` for auth metadata).
 
 Blaze removes Spark's hard-stop protection: if usage ever blew past the
 free allowances it would bill instead of stopping. The budget alert is the
@@ -97,20 +133,24 @@ tripwire — check it if you ever get a billing email.
 ```bash
 cd firebase/functions
 npm install
-npm test        # tsc build + unit + tool + HTTP transport tests (no Firebase)
+npm test        # tsc build + unit + tool + HTTP + MCP token tests (no Firebase)
 npm run serve   # Firebase emulator (functions only)
 ```
 
 Deploy (or let the GitHub workflow do it on push to `main`):
 
 ```bash
-firebase deploy --only functions --project onetap-habits
+firebase deploy --only functions,firestore:rules --project onetap-habits
 ```
 
-Live smoke after deploy (fresh Firebase ID token required; token is never printed):
+Live smoke after deploy (credentials are never printed):
 
 ```bash
-FIREBASE_ID_TOKEN=<idToken> npm run smoke:list-habits
+# With dedicated MCP token (preferred)
+MCP_BEARER=onetap_mcp_… npm run smoke:get-today
+MCP_BEARER=onetap_mcp_… npm run smoke:list-habits
+
+# Or with a fresh Firebase ID token
 FIREBASE_ID_TOKEN=<idToken> npm run smoke:get-today
 # optional: SMOKE_ROUNDS=4 MCP_URL=https://us-central1-onetap-habits.cloudfunctions.net/mcp
 ```
@@ -121,11 +161,13 @@ finish under ~1s.
 
 ## Files
 
-- `src/index.ts` — the `mcp` onRequest function (region, caps, routing, JSON response mode, structured request logs, finish-before-teardown).
+- `src/index.ts` — `mcp` + `mcpTokens` exports (caps, routing, JSON mode, structured logs, finish-before-teardown).
+- `src/mcpTokens.ts` — owner-only create/list/revoke for dedicated tokens.
 - `src/server.ts` — the 5 MCP tools.
 - `src/store.ts` — Firestore access (`users/{uid}/habits`, `users/{uid}/logs`).
 - `src/semantics.ts` — pure habit rules (target, visibility, streak).
-- `src/auth.ts` — ID-token verification + UID allowlist.
-- `test/` — `node:test` suites (mocked store; no Firebase needed), including HTTP transport.
-- `scripts/smoke-list-habits.mjs` — live `list_habits` completeness check against the deployed function.
-- `scripts/smoke-get-today.mjs` — live `get_today` completeness check against the deployed function.
+- `src/auth.ts` — Firebase ID token + `onetap_mcp_…` verification + UID allowlist.
+- `../firestore.rules` — `users/{uid}/**` plus `McpTokens/{hash}` owner rules.
+- `test/` — `node:test` suites (mocked store / injectable auth; no Firebase needed).
+- `scripts/manage-mcp-tokens.mjs` — create/list/revoke against the deployed `mcpTokens` function.
+- `scripts/smoke-list-habits.mjs` / `scripts/smoke-get-today.mjs` — live completeness checks (`MCP_BEARER` or `FIREBASE_ID_TOKEN`).

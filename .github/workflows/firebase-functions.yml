@@ -1,14 +1,16 @@
 name: Deploy Firebase Functions
 
-# Deploys firebase/functions/ (today: `mcp`) with firebase-tools.
-# --force applies the default Artifact Registry cleanup policy in
-# non-interactive CI (without it, deploy succeeds but the job exits 1).
+# Deploys firebase/functions/ (`mcp`, `mcpTokens`) and Firestore rules
+# with firebase-tools. --force applies the default Artifact Registry cleanup
+# policy in non-interactive CI (without it, deploy succeeds but the job exits 1).
 
 on:
   push:
     branches: [main]
     paths:
       - 'firebase/functions/**'
+      - 'firebase/firestore.rules'
+      - 'firebase/firestore.indexes.json'
       - '.github/workflows/firebase-functions.yml'
   workflow_dispatch:
 
@@ -49,11 +51,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Deploy functions
+      - name: Deploy functions and Firestore rules
         working-directory: firebase
         run: |
           npx firebase-tools@latest deploy \
-            --only functions \
+            --only functions,firestore:rules \
             --project onetap-habits \
             --non-interactive \
             --force \

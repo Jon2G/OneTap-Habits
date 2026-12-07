@@ -4,19 +4,21 @@
  *
  * Usage:
  *   FIREBASE_ID_TOKEN=<token> npm run smoke:get-today
+ *   MCP_BEARER=onetap_mcp_… npm run smoke:get-today
  *   FIREBASE_ID_TOKEN=<token> MCP_URL=https://... npm run smoke:get-today
  *
  * Optional: SMOKE_ROUNDS=4 (default 4 consecutive calls must all succeed).
+ * Prefer MCP_BEARER (dedicated token) when set; else FIREBASE_ID_TOKEN.
  * Does not print the token or habit contents — only status metadata.
  */
 const url =
   process.env.MCP_URL ??
   "https://us-central1-onetap-habits.cloudfunctions.net/mcp";
-const token = process.env.FIREBASE_ID_TOKEN;
+const token = process.env.MCP_BEARER || process.env.FIREBASE_ID_TOKEN;
 const rounds = Number(process.env.SMOKE_ROUNDS ?? "4");
 
 if (!token) {
-  console.error("FIREBASE_ID_TOKEN is required");
+  console.error("MCP_BEARER or FIREBASE_ID_TOKEN is required");
   process.exit(2);
 }
 
