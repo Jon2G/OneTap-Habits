@@ -9,6 +9,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { FirestoreStore } from "./store";
 import { createMcpServer } from "./server";
 import { verifyCaller } from "./auth";
+import { registerMcpTokensFunction } from "./mcpTokens";
 
 // Cost guardrails ("topes"): a single warm instance (avoids cold-start drops
 // on the hourly Muse checker), modest memory and a 60s timeout. Single-user
@@ -55,9 +56,12 @@ function waitForResponseFinished(res: ServerResponse): Promise<void> {
   });
 }
 
+/** Owner-only create/list/revoke for dedicated MCP tokens (Firebase ID token). */
+export const mcpTokens = registerMcpTokensFunction(db);
+
 // MCP server over Streamable HTTP, stateless: one fresh server per request,
 // no session affinity — the right shape for a serverless function.
-//   POST /mcp — the MCP endpoint (Authorization: Bearer <Firebase ID token>).
+//   POST /mcp — MCP tools (Bearer Firebase ID token or onetap_mcp_…).
 //   GET  /     — health check.
 export const mcp = onRequest(async (req, res) => {
   if (req.method === "GET") {
