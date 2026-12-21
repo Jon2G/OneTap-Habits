@@ -29,15 +29,14 @@ paused days do not break streaks or weekly progress.
 
 ## Design decisions to confirm before coding
 
-1. Fields: `PausedAt` (DateTimeOffset?, null = not paused) and
-   `ResumeOn` (DateOnly?, null = indefinite). A habit is paused on
-   date D when `PausedAt != null && (ResumeOn == null || D < ResumeOn)`.
-   Storing the pause interval (not just a bool) is what lets streaks
-   skip exactly the paused days, including after resuming.
-   - Open question: repeated pause/resume cycles overwrite the last
-     interval, so older paused days would count against the streak
-     again. Acceptable for v1, or keep a `pause_intervals` list?
-     Recommendation: single interval for v1, note the limitation.
+1. Fields: `pause_intervals` — a list of intervals, each with
+   `paused_at` (DateTimeOffset) and `resume_on` (DateOnly?, null =
+   indefinite / still paused). Decision (Dec 20, 2026): keep the full
+   pause history from v1, so streaks stay exact across repeated
+   pause/resume cycles. A habit is paused on date D when any interval
+   covers D (`paused_at` date <= D < `resume_on`, or `resume_on`
+   null). The current pause, if any, is the interval with
+   `resume_on == null` or in the future.
 2. Auto-resume: evaluated lazily on read (visibility check compares
    against today) — no background job needed. On/after `ResumeOn`
    the habit is simply visible again; clear fields on next write.
@@ -50,8 +49,8 @@ paused days do not break streaks or weekly progress.
 ## Phases
 
 ### Phase 1 — Model and persistence
-- Add `PausedAt` / `ResumeOn` to `Habit`, `HabitFirestoreDto`
-  (`paused_at` / `resume_on`), guest/local snapshot, cloud cache,
+- Add `PauseIntervals` to `Habit`, `HabitFirestoreDto`
+  (`pause_intervals`), guest/local snapshot, cloud cache,
   and sanitizer round-trips. Defaults null; existing data unchanged.
 - Tests: Firestore mapping round-trip, guest snapshot round-trip.
 
