@@ -11,14 +11,16 @@ import { createMcpServer } from "./server";
 import { verifyCaller } from "./auth";
 import { registerMcpTokensFunction } from "./mcpTokens";
 
-// Cost guardrails ("topes"): a single warm instance (avoids cold-start drops
-// on the hourly Muse checker), modest memory and a 60s timeout. Single-user
-// usage stays inside the Blaze no-cost allowances (2M invocations/mo,
-// 400k GB-seconds) plus one always-on 256Mi instance.
+// Cost guardrails ("topes"): no warm instances — the MCP is invoked on
+// demand through Firebase Functions and scales to zero when idle, the same
+// pattern as the AdministraDepartamentos MCP. A single instance at most,
+// modest memory and a 60s timeout. Single-user usage stays inside the Blaze
+// no-cost allowances (2M invocations/mo, 400k GB-seconds); minInstances: 1
+// billed two idle 256Mi instances 24/7 (mcp + mcpTokens, Dec 2026).
 setGlobalOptions({
   region: "us-central1",
   maxInstances: 1,
-  minInstances: 1,
+  minInstances: 0,
   memory: "256MiB",
   timeoutSeconds: 60,
 });
