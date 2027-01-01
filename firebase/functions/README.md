@@ -100,8 +100,8 @@ On 2026-12-07 14:27 CST, Muse reported `get_today` failure while Cloud Run
 logged HTTP **200**, warm latency (~0.1–0.4s), full `responseSize`, and
 `mcp.request_end` with `headersSent: true` — same client/GFE disagreement as
 issue #10. Dedicated tokens remove ID-token refresh friction; they do **not**
-by themselves fix intermittent transport drops. Keep `minInstances: 1`, JSON
-response mode, and finish-before-teardown.
+by themselves fix intermittent transport drops. Keep JSON response mode and finish-before-teardown;
+`minInstances` is 0 (see Cost guardrails), so first calls after idle cold-start.
 
 ## Cost guardrails ("topes")
 
@@ -113,10 +113,13 @@ far below all of them, so the expected cost is $0.
 
 What keeps it there:
 
-- `maxInstances: 1`, `minInstances: 1`, `256 MB`, 60s timeout
-  (`src/index.ts`, `setGlobalOptions`). Keeping one warm instance avoids
-  cold-start connection drops on the hourly Muse `get_today` checker
-  (see issue #10); cost is still a single 256Mi instance.
+- `maxInstances: 1`, `minInstances: 0`, `256 MB`, 60s timeout
+  (`src/index.ts`, `setGlobalOptions`). No warm instances: the MCP is
+  invoked on demand and scales to zero when idle, like the
+  AdministraDepartamentos MCP. `minInstances: 1` kept both `mcp` and
+  `mcpTokens` warm 24/7 and billed ~MX$188 of idle CPU/memory for
+  December 2026, so cold starts on the first call after idle are accepted
+  and clients should retry them.
 - A billing **budget + alert** in Google Cloud console — already set at
   **$1** (Nov 22, 2026). This is the tripwire: if usage ever blew past the
   free allowances it would bill instead of stopping, so check the alert if
@@ -155,7 +158,7 @@ FIREBASE_ID_TOKEN=<idToken> npm run smoke:get-today
 # optional: SMOKE_ROUNDS=4 MCP_URL=https://us-central1-onetap-habits.cloudfunctions.net/mcp
 ```
 
-After deploy with `minInstances: 1`, hourly POSTs around `:27` should stay warm
+After deploy, the first call after idle cold-starts; hourly POSTs around `:27` should stay warm
 (no `Starting new instance… AUTOSCALING` in Cloud Run system logs) and typically
 finish under ~1s.
 
